@@ -22,79 +22,51 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-    public SecurityConfig(
-            JwtAuthenticationFilter jwtAuthenticationFilter) {
-
+    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(
-            HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
         http
-            // Stateless JWT API
             .csrf(csrf -> csrf.disable())
 
-            // Enable CORS for the React frontend
             .cors(cors ->
                 cors.configurationSource(corsConfigurationSource())
             )
 
-            // Do not create HTTP sessions
             .sessionManagement(session ->
-                session.sessionCreationPolicy(
-                    SessionCreationPolicy.STATELESS
-                )
+                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             )
 
             .authorizeHttpRequests(auth -> auth
 
-                // Allow browser preflight requests
-                .requestMatchers(HttpMethod.OPTIONS, "/**")
-                .permitAll()
+                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
-                // Public login and authentication endpoints
-                .requestMatchers("/api/auth/**")
-                .permitAll()
+                .requestMatchers("/api/auth/**").permitAll()
 
-                // Public customer/provider registration
-                .requestMatchers(HttpMethod.POST, "/api/users")
-                .permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/users").permitAll()
 
-                // Public service list for signup and booking pages
                 .requestMatchers(
                     HttpMethod.GET,
                     "/api/services",
                     "/api/services/**"
-                )
-                .permitAll()
+                ).permitAll()
 
-                // Admin endpoints
-                .requestMatchers("/api/admin/**")
-                .hasRole("ADMIN")
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
 
-                // Provider read endpoints require authentication
-                .requestMatchers(
-                    HttpMethod.GET,
-                    "/api/providers/**"
-                )
+                .requestMatchers(HttpMethod.GET, "/api/providers/**")
                 .authenticated()
 
-                // Provider management endpoints
                 .requestMatchers("/api/providers/**")
                 .hasAnyRole("ADMIN", "SERVICE_PROVIDER")
 
-                // Customer endpoints
-                .requestMatchers("/api/customer/**")
-                .hasRole("CUSTOMER")
+                .requestMatchers("/api/customer/**").hasRole("CUSTOMER")
 
-                // All other endpoints require authentication
-                .anyRequest()
-                .authenticated()
+                .anyRequest().authenticated()
             )
 
-            // JWT authentication instead of form login
             .formLogin(form -> form.disable())
             .httpBasic(basic -> basic.disable())
 
@@ -111,39 +83,25 @@ public class SecurityConfig {
 
         CorsConfiguration configuration = new CorsConfiguration();
 
-      
-configuration.setAllowedOrigins(
-    List.of(
-        "http://localhost:5173",
-        "https://home-service-frontend-0hg9.onrender.com"
-    )
-);
-
-
-        configuration.setAllowedMethods(
+        configuration.setAllowedOrigins(
             List.of(
-                "GET",
-                "POST",
-                "PUT",
-                "PATCH",
-                "DELETE",
-                "OPTIONS"
+                "http://localhost:5173",
+                "https://home-service-frontend-0hg9.onrender.com"
             )
         );
 
-        configuration.setAllowedHeaders(
-            List.of("*")
+        configuration.setAllowedMethods(
+            List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
         );
+
+        configuration.setAllowedHeaders(List.of("*"));
 
         configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source =
             new UrlBasedCorsConfigurationSource();
 
-        source.registerCorsConfiguration(
-            "/**",
-            configuration
-        );
+        source.registerCorsConfiguration("/**", configuration);
 
         return source;
     }
